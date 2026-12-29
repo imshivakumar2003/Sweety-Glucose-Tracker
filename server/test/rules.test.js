@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {validateReading,reportRange,summarize,validDate} from "../src/rules.js";
+const base={date:"2026-10-15",slot:"morning",value:100};
+test("40 and 600 are inclusive",()=>{for(const value of [40,600]) assert.equal(validateReading({...base,value},"2026-10-15").value,value);});
+test("blank, out of range, decimal and string values are rejected",()=>{for(const value of ["",null,undefined,39,601,90.5,"100"]) assert.throws(()=>validateReading({...base,value},"2026-10-15"));});
+test("future and impossible dates and invalid slots are rejected",()=>{for(const date of ["2026-10-16","2026-02-30","invalid"]) assert.throws(()=>validateReading({...base,date},"2026-10-15"));assert.throws(()=>validateReading({...base,slot:"other"},"2026-10-15"));});
+test("date parsing considers leap years",()=>{assert.equal(validDate("2024-02-29"),true);assert.equal(validDate("2026-02-29"),false);});
+test("daily, MTD, and previous month ranges",()=>{assert.deepEqual(reportRange("daily","2026-10-15"),{from:"2026-10-15",to:"2026-10-15"});assert.deepEqual(reportRange("mtd","2026-10-15"),{from:"2026-10-01",to:"2026-10-15"});assert.deepEqual(reportRange("monthly","2026-10-15"),{from:"2026-09-01",to:"2026-09-30"});});
+test("previous month year transition",()=>assert.deepEqual(reportRange("monthly","2026-01-10"),{from:"2025-12-01",to:"2025-12-31"}));
+test("summary and empty state",()=>{assert.deepEqual(summarize([{value:100},{value:105},{value:111}]),{count:3,highest:111,lowest:100,average:105.3});assert.deepEqual(summarize([]),{count:0,highest:null,lowest:null,average:null});});
